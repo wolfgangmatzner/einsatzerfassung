@@ -108,6 +108,7 @@
   .tstep:focus-within{border-color:var(--rot)}
   .tstep .einheit{font-size:17px;font-weight:600;color:#4b5563;padding:0 10px 0 4px}
   .ufkarte{border:2px solid var(--rand);border-radius:12px;padding:12px;margin-bottom:12px}
+  .bgknoepfe{display:flex;gap:8px;flex-wrap:wrap}
   .ufkopf{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .ufkopf b{font-size:17px}
   .ufkopf button{background:none;border:none;color:var(--rot);font-size:15px;font-weight:600}
@@ -645,21 +646,13 @@
     <div class="hinweis" style="margin-top:8px">Aktuelle Werte: <a href="https://wetter.orf.at/noe/" target="_blank" rel="noopener">wetter.orf.at/noe</a> · <a href="https://warnungen.zamg.at/" target="_blank" rel="noopener">Unwetterwarnungen</a></div>
     </div>
 
-    <div id="ufBlock" style="display:none">
-    <h2 class="klapp" data-ziel="secUf">Unfallfahrzeuge <span id="anzUf" style="font-weight:400;color:#6b7280"></span></h2>
-    <div class="zusfassung" id="zf_secUf"></div>
-    <div id="secUf" style="display:none">
-      <div id="ufListe"></div>
-      <button type="button" class="btn btn-grau btn-klein" onclick="ufNeu()">+ Fahrzeug hinzufügen</button>
-      <div class="hinweis">Fotos werden verkleinert gespeichert und sind nur über diese Einsatzerfassung abrufbar.</div>
-    </div>
-    </div>
-
     <h2 class="klapp" data-ziel="secPers">Beteiligte / Geschädigte <span id="anzPers" style="font-weight:400;color:#6b7280"></span></h2>
     <div class="zusfassung" id="zf_secPers"></div>
     <div id="secPers" style="display:none">
       <div id="persListe"></div>
-      <button type="button" class="btn btn-grau btn-klein" onclick="persNeu()">+ Person hinzufügen</button>
+      <div id="ufListe"></div>
+      <div class="bgknoepfe"><button type="button" class="btn btn-grau btn-klein" onclick="persNeu()">+ Person</button><button type="button" class="btn btn-grau btn-klein" onclick="ufNeu()">+ Fahrzeug</button></div>
+      <div class="hinweis">Fotos werden verkleinert gespeichert und sind nur über diese Einsatzerfassung abrufbar.</div>
     </div>
 
     <h2 class="klapp" data-ziel="secDoku">Fotos / Dokumentation <span id="anzDoku" style="font-weight:400;color:#6b7280"></span></h2>
@@ -1318,7 +1311,7 @@ document.addEventListener("change",ev=>{
 });
 
 // Ein-/Ausklappen
-const ALLE_SEKTIONEN=["secEinsatz","secFz","secMann","reserve","secFF","secKr","secAS","secSchaden","secMat","secWetter","secUf","secPers","secDoku","secTb","secMass"];
+const ALLE_SEKTIONEN=["secEinsatz","secFz","secMann","reserve","secFF","secKr","secAS","secSchaden","secMat","secWetter","secPers","secDoku","secTb","secMass"];
 function sektion(ziel,offen,merken){
   const h=document.querySelector(`[data-ziel="${ziel}"]`), el=$(ziel);
   if(typeof offen!=="boolean"){offen=el.style.display==="none";merken=true}
@@ -1335,8 +1328,7 @@ function standardOffen(z,e){
     case "secFF": return Object.values(e.ffs||{}).some(f=>f&&f.aktiv);
     case "secKr": return !!zusammenfassung("secKr",e);
     case "secWetter": return !!wetterText(e);
-    case "secUf": return ufListe(e).length>0;
-    case "secPers": return persListe(e).length>0;
+    case "secPers": return persListe(e).length>0||ufListe(e).length>0;
     case "secDoku": return dokuListe(e).length>0;
     case "secAS": case "secSchaden": case "secMat": case "secMass": case "secTb": return !!zusammenfassung(z,e);
   }
@@ -1375,8 +1367,7 @@ function zusammenfassung(ziel,e){
     case "reserve": { const r=namenListe(e.r,RESERVE).map(x=>kurzName(x.replace(/^\d+\s+/,""))); return liste(r,5); }
     case "secFF": { const ffs=e.ffs||{},akt=ffListe(e).filter(n=>ffs[n]&&ffs[n].aktiv); return liste(akt.map(n=>n+(ffFzText(ffs[n])?" ("+ffFzText(ffs[n])+")":(+ffs[n].fz||+ffs[n].mann)?" ("+(ffs[n].fz||0)+" Fzg/"+(ffs[n].mann||0)+")":"")),3); }
     case "secKr": { const k=e.kraefte||{};const z=[];RETTUNG.forEach(([key])=>{const v=+tief(k,"rettung."+key)||0;if(v)z.push(v+"× "+key)});if(+k.polizei)z.push("Polizei "+k.polizei);Object.keys(k.stellen||{}).filter(x=>k.stellen[x]).forEach(x=>z.push(STELLEN_KURZ[x]||x));krWeitere(e).forEach(x=>z.push(x.text));return liste(z,6); }
-    case "secUf": return liste(ufListe(e).map(f=>f.kennzeichen||f.marke||"Fahrzeug"),4);
-    case "secPers": return liste(persListe(e).map(f=>(f.name||"Person")+(f.rolle?" ("+f.rolle.replace(/\/.*$/,"")+")":"")),3);
+    case "secPers": return liste(persListe(e).map(f=>(f.name||"Person")+(f.rolle?" ("+f.rolle.replace(/\/.*$/,"")+")":"")).concat(ufListe(e).map(f=>"Fahrzeug"+(f.kennzeichen?" "+f.kennzeichen.toUpperCase():f.marke?" "+f.marke:""))),4);
     case "secDoku": { const n=dokuListe(e).length; return n?n+" Foto"+(n>1?"s":""):""; }
     case "secAS": { const a=asZahlen(e);const z=[];const tr=asListe(e);const lauf=asTrupps(e).filter(t=>truppStatus(t)==="aktiv").length;if(lauf)z.push(lauf+" Trupp"+(lauf>1?"s":"")+" im Einsatz");const fertig=asTrupps(e).filter(t=>truppStatus(t)==="beendet").length;if(fertig)z.push(fertig+" Trupp"+(fertig>1?"s":"")+" beendet");if(+a.trupps)z.push(a.trupps+" Trupp"+(a.trupps>1?"s":""));if(+a.traeger)z.push(a.traeger+" Träger");if(+a.geraete)z.push(a.geraete+" Geräte");return z.join(", "); }
     case "secSchaden": { const a=e.schaden||{};const z=[];[["gerettet","gerettet"],["geborgen","geborgen"],["verletzt","verletzt"],["tot","tot"],["tiere","Tiere"]].forEach(([k,l])=>{if(+a[k])z.push(a[k]+" "+l)});return z.join(", "); }
@@ -1566,7 +1557,7 @@ const ROLLEN=["Geschädigte/r","Zulassungsbesitzer/in","Verletzte/r","Zeuge/Zeug
 function persListe(e){const u=e.personen||{};return Object.keys(u).filter(k=>u[k]).sort((a,b)=>(u[a].erstellt||"").localeCompare(u[b].erstellt||"")).map(k=>({id:k,...u[k]}))}
 function zeichnePers(e){
   const liste=persListe(e);
-  $("anzPers").textContent=liste.length?`(${liste.length})`:"";
+  persAnzahl(e);
   const ae=document.activeElement; if(ae&&ae.dataset&&ae.dataset.uf)return;
   $("persListe").innerHTML=liste.map((f,i)=>`<div class="ufkarte">
     <div class="ufkopf"><b>Person ${i+1}</b><button type="button" onclick="persLoeschen('${f.id}')">Entfernen</button></div>
@@ -1577,8 +1568,10 @@ function zeichnePers(e){
       <label class="feld voll">Anmerkung<input type="text" data-uf="pers|${f.id}|anm" value="${esc(f.anm||"")}" autocomplete="off"></label>
     </div>
     <div class="fotos">${fotoKachel("pers|"+f.id+"|ausweis",(f.fotos||{}).ausweis,"Ausweis","🪪")}${fotoKachel("pers|"+f.id+"|sonst",(f.fotos||{}).sonst,"Weiteres Foto","📷")}</div>
-  </div>`).join("")||'<div class="leer" style="padding:8px">Noch keine Person erfasst</div>';
+  </div>`).join("");
 }
+// Überschrift „Beteiligte / Geschädigte“: Personen (e.personen) und Fahrzeuge (e.unfallfz) stehen in derselben Sektion
+function persAnzahl(e){ const p=persListe(e).length, f=ufListe(e).length; $("anzPers").textContent=p||f?"("+[p?p+(p===1?" Person":" Personen"):"",f?f+(f===1?" Fahrzeug":" Fahrzeuge"):""].filter(Boolean).join(", ")+")":""; }
 function persNeu(){ if(!aktuell)return; const id="p"+Date.now().toString(36); schreibe({personen:{[id]:{erstellt:new Date().toISOString(),name:"",rolle:"",kontakt:"",anm:"",fotos:{}}}}); sektion("secPers",true,true); }
 function persLoeschen(id){
   frage("Diese Person samt Fotos entfernen?",()=>{
@@ -1599,34 +1592,32 @@ function zeichneDoku(e){
     +`<label class="foto"><span class="neu">+</span>Foto hinzufügen<input type="file" accept="image/*" data-fotouf="doku|neu|asset"></label>`;
 }
 
-// Unfallfahrzeuge
+// Beteiligte / geschädigte Fahrzeuge (Datenfeld weiterhin unfallfz – früher eigene Sektion „Unfallfahrzeuge“ nur bei Technisch/Übung)
 const FOTOTYPEN=[["ausweis","🪪","Ausweis Lenker"],["zulassung","📄","Zulassungsschein"],["fahrzeug","🚗","Fahrzeug"]];
 function ufListe(e){const u=e.unfallfz||{};return Object.keys(u).filter(k=>u[k]).sort((a,b)=>(u[a].erstellt||"").localeCompare(u[b].erstellt||"")).map(k=>({id:k,...u[k]}))}
 function zeichneUf(e){
   const liste=ufListe(e);
-  const zeigen=e.art==="Technisch"||e.art==="Übung"||liste.length>0;
-  $("ufBlock").style.display=zeigen?"":"none";
-  $("anzUf").textContent=liste.length?`(${liste.length})`:"";
+  persAnzahl(e);
   const ae=document.activeElement; if(ae&&ae.dataset&&ae.dataset.uf)return; // nicht neu zeichnen während getippt wird
   $("ufListe").innerHTML=liste.map((f,i)=>`<div class="ufkarte">
     <div class="ufkopf"><b>Fahrzeug ${i+1}</b><button type="button" onclick="ufLoeschen('${f.id}')">Entfernen</button></div>
     <div class="ufgrid">
       <label class="feld">Kennzeichen<input type="text" data-uf="uf|${f.id}|kennzeichen" value="${esc(f.kennzeichen||"")}" autocomplete="off" style="text-transform:uppercase"></label>
       <label class="feld">Marke / Type<input type="text" data-uf="uf|${f.id}|marke" value="${esc(f.marke||"")}" autocomplete="off"></label>
-      <label class="feld voll">Lenker/in (Name)<input type="text" data-uf="uf|${f.id}|lenker" value="${esc(f.lenker||"")}" autocomplete="off"></label>
+      <label class="feld voll">Lenker/in oder Besitzer/in (Name)<input type="text" data-uf="uf|${f.id}|lenker" value="${esc(f.lenker||"")}" autocomplete="off"></label>
       <label class="feld voll">Anmerkung (Verletzt, Zulassungsbesitzer, Telefon …)<input type="text" data-uf="uf|${f.id}|anm" value="${esc(f.anm||"")}" autocomplete="off"></label>
     </div>
     <div class="fotos">${FOTOTYPEN.map(([t,ico,l])=>fotoKachel("uf|"+f.id+"|"+t,(f.fotos||{})[t],l,ico)).join("")}</div>
-  </div>`).join("")||'<div class="leer" style="padding:8px">Noch kein Fahrzeug erfasst</div>';
+  </div>`).join("")||(persListe(e).length?"":'<div class="leer" style="padding:8px">Noch keine Person und kein Fahrzeug erfasst</div>');
 }
 function ufNeu(){
   if(!aktuell)return;
   const id="f"+Date.now().toString(36);
   schreibe({unfallfz:{[id]:{erstellt:new Date().toISOString(),kennzeichen:"",marke:"",lenker:"",anm:"",fotos:{}}}});
-  sektion("secUf",true,true);
+  sektion("secPers",true,true);
 }
 function ufLoeschen(id){
-  frage("Dieses Unfallfahrzeug samt Fotos entfernen?",()=>{
+  frage("Dieses Fahrzeug samt Fotos entfernen?",()=>{
     const f=(aktuell.unfallfz||{})[id]||{};
     Object.values(f.fotos||{}).forEach(aid=>{ if(aid)api("fotoweg",{id:aid}).catch(()=>{}); });
     schreibe({unfallfz:{[id]:null}});
@@ -2410,7 +2401,7 @@ async function pdfErzeugen(btn,einsatz){
     if(zusammenfassung("secSchaden",e)){H("Personenschäden");const a=e.schaden||{};KV("Gerettet",a.gerettet);KV("Geborgen",a.geborgen);KV("Verletzt",a.verletzt);KV("Tot",a.tot);KV("Tiere",a.tiere)}
     if(zusammenfassung("secMat",e)){H("Verbrauchsmaterial");const mt=e.material||{};KV("Ölbindemittel",mt.oel?mt.oel+" kg":"");KV("Schaummittel",mt.schaum?mt.schaum+" l":"");KV("Löschwasser",mt.wasser?mt.wasser+" l":"");KV("Sonstiges",mt.sonst)}
     const uf=ufListe(e);
-    if(uf.length){H("Unfallfahrzeuge ("+uf.length+")");uf.forEach((f,i)=>{doc.setFont("helvetica","bold");doc.setFontSize(10.5);check(6);doc.text("Fahrzeug "+(i+1),L,y);y+=5.5;KV("Kennzeichen",f.kennzeichen);KV("Marke / Type",f.marke);KV("Lenker/in",f.lenker);KV("Anmerkung",f.anm);y+=2})}
+    if(uf.length){H("Beteiligte / geschädigte Fahrzeuge ("+uf.length+")");uf.forEach((f,i)=>{doc.setFont("helvetica","bold");doc.setFontSize(10.5);check(6);doc.text("Fahrzeug "+(i+1),L,y);y+=5.5;KV("Kennzeichen",f.kennzeichen);KV("Marke / Type",f.marke);KV("Lenker/Besitzer",f.lenker);KV("Anmerkung",f.anm);y+=2})}
     const pers=persListe(e);
     if(pers.length){H("Beteiligte / Geschädigte ("+pers.length+")");pers.forEach((f,i)=>{doc.setFont("helvetica","bold");doc.setFontSize(10.5);check(6);doc.text("Person "+(i+1)+(f.rolle?" – "+f.rolle:""),L,y);y+=5.5;KV("Name",f.name);KV("Adresse / Telefon",f.kontakt);KV("Anmerkung",f.anm);y+=2})}
     { const tbl=tbListe(e); if(tbl.length){ H(stamm(e)+"tagebuch"); tbl.forEach(x=>{ doc.setFont("helvetica","normal"); doc.setFontSize(10); const ln=doc.splitTextToSize((x.nr==null?"":"Trupp "+x.nr+": ")+x.text,R-L-24); check(ln.length*4.8+1); doc.setFont("helvetica","bold"); doc.text(uhrS(x.t),L,y); doc.setFont("helvetica","normal"); doc.text(ln,L+24,y); y+=ln.length*4.8+1; }); } }
@@ -2424,7 +2415,7 @@ async function pdfErzeugen(btn,einsatz){
     const doku=dokuListe(e);
     if(doku.length){H("Fotos / Dokumentation ("+doku.length+")");for(const [i,f] of doku.entries())await bild("Foto "+(i+1)+(f.text?" – "+f.text:""),f.asset)}
     if(pers.some(f=>Object.values(f.fotos||{}).some(Boolean))){H("Fotos Beteiligte");for(const [i,f] of pers.entries()){for(const [t,l] of [["ausweis","Ausweis"],["sonst","Foto"]]){const id=(f.fotos||{})[t];if(id)await bild("Person "+(i+1)+(f.name?" ("+f.name+")":"")+" – "+l,id)}}}
-    if(uf.some(f=>Object.values(f.fotos||{}).some(Boolean))){H("Fotos Unfallfahrzeuge");
+    if(uf.some(f=>Object.values(f.fotos||{}).some(Boolean))){H("Fotos Fahrzeuge");
       for(const [i,f] of uf.entries()){
         for(const [t,,l] of FOTOTYPEN){const id=(f.fotos||{})[t];if(!id)continue;
           try{const b=await bildAlsDataUrl(id);const maxW=R-L,maxH=110;let w=maxW,h=w*b.h/b.w;if(h>maxH){h=maxH;w=h*b.w/b.h}
